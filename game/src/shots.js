@@ -25,7 +25,8 @@ export function stageShot(name, seed) {
     for (let t = 0; t < 110; t += 2) {
       simulateRace(race, 2);
       if (race.phase === PHASE_FINISHED) break;
-      if (race.player.lap >= 2 && race.player.speed > 380) break;
+      const inLap = race.player.progress - (race.player.lap - 1) * race.track.length;
+      if (race.player.lap >= 2 && inLap > 500 && race.player.speed > 380) break;
     }
     return { race, screen: race.phase === PHASE_FINISHED ? SCREEN_OVER : SCREEN_PLAY, best: 0 };
   }

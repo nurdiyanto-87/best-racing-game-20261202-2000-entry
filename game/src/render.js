@@ -331,18 +331,17 @@ export function createRenderer(canvas) {
     const player = race.player;
     const pos = playerPosition(race);
     const lap = Math.min(player.lap, LAPS);
-    // Top-left: lap, position, time.
+    // Top-left: lap, position, time, best lap — one fact per row, no overlaps.
     context.fillStyle = 'rgba(10, 16, 12, 0.78)';
-    context.fillRect(14, 14, 300, 108);
+    context.fillRect(14, 14, 320, 128);
     context.strokeStyle = PALETTE.panelEdge;
     context.lineWidth = 1;
-    context.strokeRect(14, 14, 300, 108);
-    text(`LAP ${lap}/${LAPS}`, 30, 52, 34, PALETTE.text, 'left');
-    text(ordinal(pos), 30, 96, 30, pos === 1 ? PALETTE.gold : PALETTE.text, 'left');
-    text(`dari 5`, 118, 96, 20, PALETTE.muted, 'left');
-    text(formatMs(race.timeMs), 298, 52, 26, PALETTE.text, 'right');
-    text(`Terbaik ${formatMs(player.bestLapMs)}`, 298, 88, 16, PALETTE.muted, 'right');
-    text(`Terakhir ${formatMs(player.lastLapMs)}`, 298, 110, 16, PALETTE.muted, 'right');
+    context.strokeRect(14, 14, 320, 128);
+    text(`LAP ${lap}/${LAPS}`, 30, 50, 34, PALETTE.text, 'left');
+    text(formatMs(race.timeMs), 318, 50, 26, PALETTE.text, 'right');
+    text(ordinal(pos), 30, 92, 30, pos === 1 ? PALETTE.gold : PALETTE.text, 'left');
+    text(`dari 5`, 100, 92, 20, PALETTE.muted, 'left');
+    text(`Lap terbaik ${formatMs(player.bestLapMs)}`, 30, 126, 17, PALETTE.muted, 'left');
     if (race.lapFlash > 0) {
       context.globalAlpha = Math.min(1, race.lapFlash);
       text(player.lap === LAPS ? 'FINAL LAP!' : `LAP ${player.lap}`, VIEW.width / 2, 120, 44, PALETTE.gold, 'center');
@@ -357,8 +356,8 @@ export function createRenderer(canvas) {
     context.fillRect(VIEW.width - 254, VIEW.height - 118, 240, 104);
     context.strokeStyle = PALETTE.panelEdge;
     context.strokeRect(VIEW.width - 254, VIEW.height - 118, 240, 104);
-    text(`${kmh}`, VIEW.width - 40, VIEW.height - 46, 56, PALETTE.text, 'right');
-    text('km/h', VIEW.width - 38, VIEW.height - 46, 20, PALETTE.muted, 'left');
+    text(`${kmh}`, VIEW.width - 66, VIEW.height - 46, 56, PALETTE.text, 'right');
+    text('km/h', VIEW.width - 16, VIEW.height - 46, 20, PALETTE.muted, 'right');
     const ratio = Math.min(1, player.speed / 700);
     context.fillStyle = 'rgba(255,255,255,0.15)';
     context.fillRect(VIEW.width - 240, VIEW.height - 34, 212, 10);

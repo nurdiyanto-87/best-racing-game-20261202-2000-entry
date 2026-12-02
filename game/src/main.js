@@ -179,6 +179,19 @@ function runGame() {
     }
   });
 
+  // Debug hook for local testing (read-only state for the test driver).
+  window.__ember = {
+    get race() {
+      return race;
+    },
+    get screen() {
+      return screen;
+    },
+    get selectedCar() {
+      return selectedCar;
+    },
+  };
+
   announce('Ember Circuit. Pilih mobil dengan tombol 1, 2 atau 3, lalu tekan Spasi untuk start.');
   requestAnimationFrame(frame);
 }
