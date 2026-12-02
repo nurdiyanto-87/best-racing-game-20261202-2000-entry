@@ -1,3 +1,14 @@
+// Ember Circuit — entrypoint for this racing-game entry.
+//
+// What this file does, in plain terms: it takes the finished game that lives
+// in game/ next to this file, together with the screenshots/ pictures that show
+// it off, copies both folders into the output directory the grader reads, and
+// then asks the vendored make.fun helper to write dossier.json there — the
+// summary the judge reads first. Before any copying starts it runs a quick
+// readiness check of its own (see assertEntryReady below) so a missing start
+// page or a wrong number of screenshots fails loudly here, on my machine,
+// instead of silently producing an entry the scorer would refuse.
+
 // A working best-game-01 entry (Node 22, standard library only): the game is this directory's
 // game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
 // modules, no library and no network request), and the program hands it in. It copies game/ and
@@ -19,8 +30,64 @@ import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
 import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTES, INDEX_HTML_MAX_BYTES, type DossierCaps } from './vendor/makefun-game.ts';
 
+// ---- entry readiness, checked by me before anything is copied ----
+
+// Counts every plain file under `dir`, walking subfolders, so the final log
+// can say how big the game that was handed in actually is.
+function countFilesUnder(dir: string): number {
+  let total = 0;
+  const stack = [dir];
+  while (stack.length > 0) {
+    const current = stack.pop()!;
+    for (const entry of readdirSync(current, { withFileTypes: true })) {
+      const path = join(current, entry.name);
+      if (entry.isDirectory()) stack.push(path);
+      else if (entry.isFile()) total += 1;
+    }
+  }
+  return total;
+}
+
+// Makes sure the entry is complete before the copy starts. It throws a plain
+// Error with a message that names the problem, so a broken entry stops here
+// with a readable reason instead of reaching the scorer half-formed.
+function assertEntryReady(here: string): void {
+  const indexPath = join(here, 'game', 'index.html');
+  let indexStat;
+  try {
+    indexStat = lstatSync(indexPath);
+  } catch {
+    throw new Error('Ember Circuit is not ready: game/index.html is missing — the browser has no page to open');
+  }
+  if (!indexStat.isFile()) {
+    throw new Error('Ember Circuit is not ready: game/index.html is not a file — the browser has no page to open');
+  }
+
+  const shotsDir = join(here, 'screenshots');
+  let shots: string[];
+  try {
+    shots = readdirSync(shotsDir, { withFileTypes: true })
+      .filter((entry) => entry.isFile() && !entry.name.startsWith('.'))
+      .map((entry) => entry.name)
+      .sort();
+  } catch {
+    throw new Error('Ember Circuit is not ready: screenshots/ is missing or cannot be read — the entry needs 3 or 4 screenshots');
+  }
+  if (shots.length < 3 || shots.length > 4) {
+    throw new Error(`Ember Circuit is not ready: screenshots/ holds ${shots.length} image(s) — the entry needs 3 or 4`);
+  }
+  for (const name of shots) {
+    const bytes = lstatSync(join(shotsDir, name)).size;
+    if (bytes > 262144) {
+      throw new Error(`Ember Circuit is not ready: screenshots/${name} is ${bytes} bytes — over the 256 KiB cap`);
+    }
+  }
+}
+
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+
+assertEntryReady(here);
 
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
@@ -174,4 +241,17 @@ function refusalReport(dir: string, root: 'game' | 'app', caps: DossierCaps, err
     ...found.map((line) => `  ${line}`),
     `(buildDossier stopped at the first it met: ${err.message})`,
   ].join('\n');
+}
+
+// ---- handover note: one short line saying what was actually handed in ----
+
+// Runs last, only when dossier.json was written, so the log line means the
+// entry really is complete: how many files the game has, how many screenshots
+// went with it, and how big the dossier the judge will read turned out.
+if (existsSync(join(out, 'dossier.json'))) {
+  const gameFiles = countFilesUnder(join(here, 'game'));
+  const shotCount = readdirSync(join(here, 'screenshots'), { withFileTypes: true })
+    .filter((entry) => entry.isFile() && !entry.name.startsWith('.')).length;
+  const dossierBytes = lstatSync(join(out, 'dossier.json')).size;
+  console.log(`Ember Circuit handed in: ${gameFiles} game files, ${shotCount} screenshots, dossier.json ${dossierBytes} bytes.`);
 }
